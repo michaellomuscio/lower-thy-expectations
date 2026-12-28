@@ -1,0 +1,8 @@
+// the room where boxes are opened. node test/room.mjs <file> <tier> <look> <w> <h> <dpr>
+import { open, bare, out, limit, watch } from './lib.mjs'; limit(60);
+const [file = 'room', t = '3', look = 'cellar', w = '402', h = '750', dpr = '2'] = process.argv.slice(2); const b = await open(), p = await b.newPage({ viewport: { width: 1206, height: +h }, deviceScaleFactor: 1 }), log = watch(p);
+await p.setContent(bare(`(async () => { try {
+  const sheet = document.createElement('canvas'), W = ${w}, H = ${h}; sheet.width = W * 3; sheet.height = H; document.body.append(sheet); const X = sheet.getContext('2d'); X.imageSmoothingEnabled = false; const cv = document.createElement('canvas'), gpu = new Gpu(cv); if (gpu.fail) throw new Error(gpu.fail); const V = new View(gpu), R = new Room(V); Snd.play = () => {}; R.furnish('${look}'); R.resize(W, H, ${dpr});
+  let n = 0; R.open(() => (n++ ? null : { t: ${t}, got: [{ m: 'i:sword:${t}:', t: ${t}, up: 1 }, { m: 'g:p_heal', t: 1 }] }), {}); const grab = (i) => X.drawImage(cv, i * W, 0, W, H); let i = 0; const run = (sec) => { for (let q = 0; q < sec * 60; q++) R.frame(1 / 60); };
+  run(0.55); grab(0); run(1.2); R.tap(); run(1.55); if (R.st.ph !== 'thing') run(0.6); grab(1); run(0.6); R.tap(); run(0.7); grab(2); window.info = R.st && R.st.ph;
+} catch (e) { console.error(e.stack || e); } document.title = 'done'; })();`)); await p.waitForFunction(() => document.title === 'done', null, { timeout: 40000 }).catch(() => log.push('never finished')); await p.screenshot({ path: `${out}/${file}.png` }); console.log(file, await p.evaluate(() => window.info), log.length ? log.join('\n') : 'no errors'); await b.close();

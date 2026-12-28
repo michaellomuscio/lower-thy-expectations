@@ -1,0 +1,5 @@
+// health, damage, coins and levels are whole numbers, always: node test/whole.cjs <class> <floors> <seed>
+const { play, S } = require('./bot.cjs'); const [, , cls = 'cleric', floors = '6', seed = '1'] = process.argv; const bad = new Map(); let n = 0;
+const no = (k, v, e) => { if (typeof v === 'number' && v % 1) { const q = bad.get(k) || { n: 0, v, e: JSON.stringify(e || '').slice(0, 160) }; q.n++; bad.set(k, q); } };
+const each = (G, E) => { n++; for (const e of E || []) for (const f of ['d', 'n', 'l', 'hp', 'c']) no('event ' + e.k + '.' + f, e[f], e); for (const a of G.act) { no('hp of ' + (a.side ? 'foes' : 'friends'), a.hp, { k: a.k }); no('mhp', a.mhp, { k: a.k }); no('level', a.l, { k: a.k, how: a.o_ }); } no('mp', G.hero.mp); no('coins', G.coins); no('ap', G.hero.ap); };
+const r = play({ cls, race: S.RACES[+seed % 12], floors: +floors, seed: +seed, cap: 4000, hard: 1, maxko: 40, each }), last = r.rep[r.rep.length - 1]; console.log(cls.padEnd(12), n, 'orders,', bad.size ? 'WRONG ' + [...bad].map(([k, q]) => `\n   ${k}: ${q.n} times, ${q.v} ${q.e}`).join('') : 'all whole', last.stop ? 'STOP ' + JSON.stringify(last).slice(0, 200) : '');

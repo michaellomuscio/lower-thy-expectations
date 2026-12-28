@@ -1,0 +1,4 @@
+// how the first floor goes: node early.cjs <classes> <seeds> <floors> <hard>
+const {play,S}=require('./bot.cjs'); const [,,cls,seeds='4',fl='1',hard='1']=process.argv;
+for(const c of cls.split(',')){ let ko=0,first=[],turns=0,dmg=0,L=[],box=0,str=0; for(let s=0;s<+seeds;s++){ let k=0,ft=0,dm=0,B=0; const r=play({cls:c,race:S.RACES[(s*5+S.CLASSES.indexOf(c))%12],floors:+fl,seed:900+s*13,hard:+hard,maxko:30,cap:5000,each:(G,ev)=>{for(const e of ev){if(e.k==='hurt'&&e.id===1)dm+=e.d/G.hero.mhp;if(e.k==='knocked'){k++;if(!ft)ft=G.turn;}if(e.k==='feat')B++;}}}); const q=r.rep[r.rep.length-1]||{}; ko+=k; first.push(ft); dmg+=dm; turns+=q.turns||0; L.push(q.lvl); box+=B; str+=q.str||0; }
+ const n=+seeds; console.log(c.padEnd(12),'knocked out',(ko/n).toFixed(2),'first at',first.join(' '),'| damage',(dmg/n).toFixed(1),'healths | turns',Math.round(turns/n),'| level',L.join(' '),'| achievements',Math.round(box/n),'| strength',Math.round(str/n)); }
