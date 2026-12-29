@@ -2,7 +2,7 @@
 /* a boss that would be a hard fight and has not noticed anybody can wait. Its room stays closed for walking and exploring alone as long as there is something else to look at or a way around */
 const laterBoss = (G, a) => a.side === 1 && a.rank > 1 && a.hp > 0 && a.hp >= a.mhp && a.mode !== 'hunt' && foeStrength(G, a) > 1.05 * strength(G);
 let SHUT = null; const inRect = (r, x, y) => x >= r.x - 1 && x <= r.x + r.w && y >= r.y - 1 && y <= r.y + r.h;
-const laterRooms = (G) => (G.M.k[0] !== 'f' ? [] : G.act.filter((a) => a.hx !== undefined && laterBoss(G, a)).map((a) => G.M.rooms.find((r) => a.hx >= r.x && a.hx < r.x + r.w && a.hy >= r.y && a.hy < r.y + r.h)).filter(Boolean)), shutRooms = (G) => laterRooms(G).filter((r) => !inRect(r, G.hero.x, G.hero.y));
+const laterRooms = (G, F = G) => (F.M.k[0] !== 'f' ? [] : F.act.filter((a) => a.hx !== undefined && laterBoss(G, a)).map((a) => F.M.rooms.find((r) => a.hx >= r.x && a.hx < r.x + r.w && a.hy >= r.y && a.hy < r.y + r.h)).filter(Boolean)), shutRooms = (G) => laterRooms(G).filter((r) => !inRect(r, G.hero.x, G.hero.y));
 const withShut = (R, f) => { SHUT = R; try { return f(); } finally { SHUT = null; } };
 /* where the hero would walk of their own accord: nothing that hurts, nobody in the way */
 const badZone = (G, x, y) => { for (const z of G.zones) if (z.x === x && z.y === y && z.s !== 0 && (ZONE[z.k].d || ZONE[z.k].st) && !ZONE[z.k].h) return true; return false; };
@@ -14,8 +14,11 @@ function besides(M, f, tx, ty) { let b = null; for (const [a, c] of DIRS) { cons
 /* the way to a tile as a list of steps, or null. near: stopping next to it is enough */
 function wayTo(G, tx, ty, near) { const R = SHUT ? [] : shutRooms(G).filter((r) => !inRect(r, tx, ty)), w = R.length ? withShut(R, () => wayBy(G, tx, ty, near) || wayBy(G, tx, ty, near, 1)) : null; if (w) return w; return wayBy(G, tx, ty, near) || wayBy(G, tx, ty, near, 1) || wayBy(G, tx, ty, near, 2); }
 function wayBy(G, tx, ty, near, through) {
-  const M = G.M, W = M.w, h = G.hero, f = heroFlood(G, undefined, through), goal = f[ty * W + tx] >= 0 && !near ? [tx, ty] : besides(M, f, tx, ty); if (!goal) return null;
-  const path = []; let [x, y] = goal, guard = 0; while ((x !== h.x || y !== h.y) && guard++ < 4000) { path.push([x, y]); const d = f[y * W + x]; let n = null; for (let k = 0; k < 8 && !n; k++) { const px = x - DIRS[k][0], py = y - DIRS[k][1]; if (!inMap(M, px, py) || f[py * W + px] !== d - 1) continue; if (k > 3 && (tileAt(M, x, y) === DOOR || tileAt(M, px, py) === DOOR || (tileAt(M, x, py) !== FLO && tileAt(M, px, y) !== FLO))) continue; n = [px, py]; } if (!n) return null; [x, y] = n; } return path.reverse();
+  const M = G.M, h = G.hero, f = heroFlood(G, undefined, through), goal = f[ty * M.w + tx] >= 0 && !near ? [tx, ty] : besides(M, f, tx, ty); return goal ? wayBack(M, f, h.x, h.y, goal) : null;
+}
+/* from a tile back to where the steps were counted from, turned around: the list of steps */
+function wayBack(M, f, x0, y0, goal) {
+  const W = M.w, path = []; let [x, y] = goal, guard = 0; while ((x !== x0 || y !== y0) && guard++ < 4000) { path.push([x, y]); const d = f[y * W + x]; let n = null; for (let k = 0; k < 8 && !n; k++) { const px = x - DIRS[k][0], py = y - DIRS[k][1]; if (!inMap(M, px, py) || f[py * W + px] !== d - 1) continue; if (k > 3 && (tileAt(M, x, y) === DOOR || tileAt(M, px, py) === DOOR || (tileAt(M, x, py) !== FLO && tileAt(M, px, y) !== FLO))) continue; n = [px, py]; } if (!n) return null; [x, y] = n; } return path.reverse();
 }
 /* what one opens or picks up in passing */
 const HANDY = (G, t) => (t.k === 'chest' && (!t.lock || hasGood(G, 'k_iron'))) || t.k === 'lost' || t.k === 'drop' || (!t.done && (t.k === 'bookc' || t.k === 'cauld'));

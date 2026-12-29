@@ -20,7 +20,7 @@ const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -
 const cheb = (ax, ay, bx, by) => max(abs(ax - bx), abs(ay - by));
 /* 1240 -> 1,240 */
 const nice = (n) => String(round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
-const plural = (n, s, p) => (n > 999 ? nice(n) : n) + ' ' + (n === 1 ? s : p || s + 's'), cap1 = (s) => s[0].toUpperCase() + s.slice(1), aAn = (s) => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
+const plural = (n, s, p) => (n > 999 ? nice(n) : n) + ' ' + (n === 1 ? s : p || s + 's'), cap1 = (s) => s[0].toUpperCase() + s.slice(1), aAn = (s) => (/^[aeiou]/i.test(s) && !/^(uni|one\b|eu)/i.test(s) ? 'an ' : 'a ') + s;
 /* a set of yes/no for every tile, as short text for the save */
 const packBits = (a) => { let s = ''; for (let i = 0; i < a.length; i += 6) { let v = 0; for (let k = 0; k < 6; k++) if (a[i + k]) v |= 1 << k; s += String.fromCharCode(v < 26 ? 65 + v : v < 52 ? 71 + v : v < 62 ? v - 4 : v === 62 ? 45 : 95); } return s; };
 const openBits = (s, n) => { const a = new Uint8Array(n); for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i), v = c === 45 ? 62 : c === 95 ? 63 : c < 58 ? c + 4 : c < 91 ? c - 65 : c - 71; for (let k = 0; k < 6; k++) if (i * 6 + k < n) a[i * 6 + k] = (v >> k) & 1; } return a; };

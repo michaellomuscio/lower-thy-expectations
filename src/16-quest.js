@@ -33,5 +33,5 @@ const STORY = [null,
 /* what every floor asks of you besides, each worth a box */
 const DARES = [
   { k: 'explore', n: 'Seen It All', tx: 'Walk 90% of the floor.', box: [1, 'adv'] }, { k: 'kills', n: 'Fifty Fewer', tx: 'Defeat 50 creatures here.', v: 50, box: [1, 'wpn'] }, { k: 'hoods', n: 'Neighborhood Watch', tx: 'Beat every neighborhood boss.', box: [2, 'boss'] }, { k: 'chests', n: 'Lids Up', tx: 'Open every chest.', box: [1, 'pot'] },
-  { k: 'secrets', n: 'Behind the Wallpaper', tx: 'Find every hidden room.', box: [2, 'adv'] }, { k: 'dry', n: 'Dry Victory', tx: 'Beat the city boss without drinking a potion during the fight.', box: [2, 'pot'] }, { k: 'stand', n: 'Still Standing', tx: 'Beat the city boss without being knocked out on this floor.', box: [2, 'arm'] }, { k: 'jobs', n: 'Helpful, Mostly', tx: 'Finish three jobs here.', v: 3, box: [1, 'home'] },
+  { k: 'secrets', n: 'Behind the Wallpaper', tx: 'Find every hidden room. Where the map has a gap, stand next to the wall and wait a few turns.', box: [2, 'adv'] }, { k: 'dry', n: 'Dry Victory', tx: 'Beat the city boss without drinking a potion during the fight.', box: [2, 'pot'] }, { k: 'stand', n: 'Still Standing', tx: 'Beat the city boss without being knocked out on this floor.', box: [2, 'arm'] }, { k: 'jobs', n: 'Helpful, Mostly', tx: 'Finish three jobs here.', v: 3, box: [1, 'home'] },
 ];

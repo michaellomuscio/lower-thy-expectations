@@ -37,6 +37,7 @@ The whole game is one HTML file. There is no engine in it, no library, no image,
 - [Company](#company)
 - [Loot](#loot)
 - [Guilds, clubs, and jobs](#guilds-clubs-and-jobs)
+- [Quests](#quests)
 - [A room of your own](#a-room-of-your-own)
 - [When you fall](#when-you-fall)
 - [Controls and settings](#controls-and-settings)
@@ -72,7 +73,8 @@ You make a hero, take the stairs, and find out how low things can go.
 4. **Wear the better hat.** A green arrow marks gear that is stronger than what you are wearing. One number, your strength, adds everything up, so you always know.
 5. **Open a box.** The first achievements come quickly, and every one of them brings a loot box.
 6. **Find an inn.** Nothing can follow you in. There is somebody to buy from, work on the board, and a door that leads to a room of your own, with a bed and a workbench.
-7. **Go down.** Every floor has four neighborhoods with a boss in each, and every boss carries a seal. Two seals open the city gate on the first five floors, three from the sixth floor on. Behind the gate stands the city boss, and behind the city boss are the stairs.
+7. **Look at the sign under the small map.** It says how far you are with what The Floor wants from you. Tap it, and a card explains the steps, says where to go, and offers to lead you there.
+8. **Go down.** Every floor has four neighborhoods with a boss in each, and every boss carries a seal. Two seals open the city gate on the first five floors, three from the sixth floor on. Behind the gate stands the city boss, and behind the city boss are the stairs.
 
 <p align="center">
   <img src="media/phone-title.webp" width="24%" alt="The title page: the logo over a wizard sitting by a red carpet, with the buttons Continue, New hero, Heroes, Settings, and How to play.">
@@ -151,7 +153,7 @@ There are four ways up, and they all show in one number.
   <img src="media/phone-level.webp" width="24%" alt="A level-up: pick one of three perks, One More Thing, Money Talks, or Thick Skin.">
   <img src="media/phone-abilities.webp" width="24%" alt="The list of abilities, each with its level, what it does in plain numbers, and how far it is from the next level.">
   <img src="media/phone-gear.webp" width="24%" alt="The bag: the hero in the middle, eleven places for gear around them, the strength number, and a grid of finds colored by level.">
-  <img src="media/phone-map.webp" width="24%" alt="The map of floor 9, the Conservatory, with its neighborhoods, inns, shrines, and the city gate.">
+  <img src="media/phone-map.webp" width="24%" alt="The map of floor 9, the Conservatory, with its neighborhoods, inns, shrines, the city gate, and a question mark wherever something for the quest is waiting.">
 </p>
 
 ## The fifteen floors
@@ -266,6 +268,19 @@ Three clubs are harder to get into: **The Velvet Bat** on floor 4 (150 coins at 
   <img src="media/phone-shop.webp" width="24%" alt="A market stall called Pointy Things, where a goblin sells weapons for coins.">
 </p>
 
+## Quests
+
+Somebody always wants something. Every floor has a **story** in several steps. The boards in inns and guild halls have **jobs**: beat six ghosts, find a lost music box, ring the bell of the arena and live. **Friends** sit in cells, or want a favor first. And every floor has eight **dares**, for people who like it harder.
+
+The sign under the small map counts along with what you are working on. Behind it is a card: what has to happen, step by step, where that is, and how it is done. *Lead me there* puts a trail on the floor, and the big button follows it, stop by stop, through the inn and your own room if the way goes to another floor. A golden arrow floats over everybody and everything that counts.
+
+**Every quest can be finished.** If somebody wants six ghosts and you have already beaten all of them, more ghosts move in.
+
+<p align="center">
+  <img src="media/phone-quest.webp" width="24%" alt="The card of a quest called Seating Plan: open 4 coffins, 1 of 4 done, Shovel Row, to the south, and the button Lead me there.">
+  <img src="media/phone-lead.webp" width="24%" alt="Being led: golden arrows on the floor of the Crypts lead to a closed coffin with another arrow above it. The big button says Follow.">
+</p>
+
 ## A room of your own
 
 <p align="center"><img src="media/house.webp" width="100%" alt="The finished home from above: a large room with seven glowing crafting tables along the wall, a rug, a piano, and plants, and three more rooms behind it with a shower, a kitchen, and a training floor."></p>
@@ -326,7 +341,8 @@ Whatever you choose, no single blow takes more than half of your full health on 
 | Turn furniture | The button *Turn* | R, or the right mouse button |
 | Rest, wait a turn | The button beside the big one | R, X |
 | Bag, hero, map | The buttons at the bottom | B, C, M |
-| What was I doing? | *To do*, next to the map | J |
+| What was I doing? | The sign under the small map | Q |
+| Everything there is to do | *To do*, next to the map | J |
 
 The picture stays where you put it until your hero walks out of it.
 
@@ -377,7 +393,7 @@ flowchart LR
 | `src/00` to `02` | Small helpers, everything a number can be changed by, states and what lies on the ground |
 | `src/03` to `09` | Races, classes, skills, abilities, perks, gear, goods, tables, and recipes |
 | `src/10` to `18` | Monsters, bosses, pets, friends, floors, guilds, quests, achievements, words |
-| `src/20` to `29` | The rules: map, turns, fighting, minds, loot, the hero, town, home, quests, saving, finding the way |
+| `src/20` to `29` | The rules: map, turns, fighting, minds, loot, the hero, town, home, quests and how to finish them, saving, finding the way |
 | `src/30` to `55` | The picture: renderer, modeling, font, all the models, the scene, effects, the loot room |
 | `src/56` and `57` | Sound and music |
 | `src/60` to `70` | The page: buttons, bag, hero, town, home, map, saving, start |
@@ -417,7 +433,7 @@ console.log(S.act(G, { k: 'wait' })); // what happened, as a list
 The rules are tested by robots who play them. After a build, nothing else is needed for these:
 
 ```sh
-npm test                               # all of the rules, about a minute
+npm test                               # all of the rules, about two minutes
 node test/bot.cjs wizard 15 1          # a robot plays a wizard through all fifteen floors
 node test/walks.cjs 1 15 3             # can every floor be explored to the end with one button?
 node test/ways.cjs 60                  # is a boss ever the only way to anything?
@@ -425,6 +441,7 @@ node test/stuck.cjs                    # can anybody be locked in?
 node test/every.cjs goods              # uses every single thing once (also: spells, make)
 node test/home.cjs                     # prices, rooms, tables, and whether money can be made in a circle
 node test/lock.cjs                     # does a locked piece stay on, whatever lies in the bag?
+node test/quests.cjs story 1 15 1      # can every quest be finished by somebody who knows only its card? (also: jobs, pals, odd)
 ```
 
 The page is tested in a hidden browser with real touches:

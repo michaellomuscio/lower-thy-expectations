@@ -23,6 +23,18 @@ Ranks of bosses: block boss (wanders with a gang), neighborhood boss (four on ev
 - **Knocked out** means: wake up at the inn, minus some coins. "One life" is a choice at the start. A boss that has won is a little weaker the next time (8 %, at most five times).
 - **After floor 15** the stairs go on: the Basement, without an end.
 
+## Quests
+
+Four kinds of things are asked of a hero: the **story** of each floor (three or four steps), **jobs** from boards (12 kinds), **friends** who want to be found, freed or helped, and the **dares** of a floor. The first three are quests with a plan.
+
+- **Every quest can be finished, always.** What has been promised is kept there by `tend` (27-way.js), which runs every 15 turns, after every kill that counts (`G.due`), on arrival and when a job is taken: too few creatures of the wanted kind, and more move in, out of sight and never on a doorstep (`newcomers`); too few chests or story things, and there are more; a lost thing or a boss that is missing comes back; a used arena bell can be rung until somebody has won. Boards only offer what is `doable`, and take down what no longer is. An old game is mended the same way when it is opened (`tendAll`, called by the page and not by `mend`, because opening a save may not change it).
+- **Nothing solid stands on a doormat**: the tile in front of every door on a wall stays free (`mayBlock`), and `clearMat` tidies up in games that are already running.
+- **One plan for everybody.** `planOf(G, q)` gives the steps in plain words, which one is next, how many are left, how it is done, where it is (neighborhood, direction, distance) and the targets, nearest first. `leadTo` gives the way there, as far as one knows it. The card, the lists, the map, the arrows, the trail and the test all read this one plan: never write such a sentence anywhere else.
+- **On the screen**: a sign under the small map with the quest one is working on (`G.track`) and how far it is. A tap opens its card (`Way.card`): steps, place, way of doing it, reward, "Lead me there". While one is led (`G.lead`) the big button says Follow, a trail lies on the floor, and the sign is gold; whoever attacks stops it, as with Explore. Golden arrows float over everything that counts for any open quest, led or not. Hidden creatures get none, and a mimic looks like any other chest.
+- **To another floor** it leads through the nearest inn and one's own room, and the list of doors shows which one.
+- Bosses that would be a hard fight: it leads as far as one can see them and stops there. The card says so.
+- Scenery may look like something one can open only if it stands open already (coffins and graves on floor 3).
+
 ## One's own room
 
 - **Placing things** works from three sides: the button **Furnish** in the row at the bottom (only at home), "Place it" on the card of every piece of furniture, "Place it in my room" on that card in an inn. Then the piece floats in the room (`App.view.ghost`): **Turn** gives it a quarter turn, a tap on the floor puts it there at once, "Put it here" puts it where it floats, "Never mind" leaves it in the bag. A piece that already stands there is picked up with a tap and turns in place, or floats at the nearest place where it fits. "More room" and "Tables and rooms" are in the same bar.
@@ -59,7 +71,7 @@ The same file can also run inside Claude as an artifact. There it keeps the hero
 
 ## Files
 
-`node build.js` joins `src/` into `dist/index.html` (the game), `docs/` (the same page for the web, with a preview card and the terms) and `dist/sim.cjs` (the rules alone, for Node). **Look at its last line: only "dist/index.html … KB, 74 files" means it worked**; "SYNTAX" or "TWICE" leaves the old page in place. All files share one scope; every line that starts in column 0 with const/let/class/function counts as top level, so code inside functions is always indented and names must be unique. Files numbered under 30 are rules: no page, no Math.random, no Date; all chance through `G.dice`. `act(G, order)` returns a list of events, which the picture plays.
+`node build.js` joins `src/` into `dist/index.html` (the game), `docs/` (the same page for the web, with a preview card and the terms) and `dist/sim.cjs` (the rules alone, for Node). **Look at its last line: only "dist/index.html … KB, 76 files" means it worked**; "SYNTAX" or "TWICE" leaves the old page in place. All files share one scope; every line that starts in column 0 with const/let/class/function counts as top level, so code inside functions is always indented and names must be unique. Files numbered under 30 are rules: no page, no Math.random, no Date; all chance through `G.dice`. `act(G, order)` returns a list of events, which the picture plays.
 
 | files | what |
 |---|---|
@@ -67,19 +79,20 @@ The same file can also run inside Claude as an artifact. There it keeps the hero
 | 03 folk (12 races, 13 classes, specializations), 04 skills (27), 05 abilities (327; the newer ones in 05-abil-more), 06 perks (42) | the hero |
 | 07 gear (111 kinds, 193 named pieces, 15 masterworks, 12 sets), 08 goods (81 potions, 51 scrolls, 41 bombs, 47 dishes, 28 gadgets, 128 books, 44 pieces of furniture), 09 tables, rooms, parts, recipes | things |
 | 10 monsters (119 with helpers), 11 bosses (60 neighborhood, 15 city), 12 pets (18), 13 friends (14), 14 floors (15 themes), 15 guilds, clubs, shops, 16 quests, 17 achievements (231), 18 words | the world |
-| 20 map (builds a floor), 21 game (state, turns, seeing), 22 fight, 23 minds, 24 loot, 25 hero (stats, strength), 26 town (going places, using things), 27-home (tables, rooms, crafting), 27-quest (quests and falling), 28 saving, 29 walking and exploring | rules |
+| 20 map (builds a floor), 21 game (state, turns, seeing), 22 fight, 23 minds, 24 loot, 25 hero (stats, strength), 26 town (going places, using things), 27-home (tables, rooms, crafting), 27-quest (quests and falling), 27-way (what a quest needs, where it is, and that it can be done), 28 saving, 29 walking and exploring | rules |
 | 30 gl, 31 geometry, 32 font, 36 to 49 models, 50 tiles, 51 view, 52 show (plays the events), 53 effects, 54 small pictures, 55 the room where boxes are opened | picture |
 | 56 audio, 57 music | sound |
-| 60 ui, 61 texts, 62 play (finger, button, walking), 63 hud, 64 tell (hints, bosses, stories), 65 bag, 66 hero, 67-home (furnishing, bed, chest…), 67-tables (all table pages), 67-rooms (the three rooms), 67-town, 68 map and collection, 69 save, 70 main; page.html, style.css, web/ (head, terms) | page |
+| 60 ui, 61 texts, 62 play (finger, button, walking), 63 hud, 64 tell (hints, bosses, stories), 65 bag, 66 hero, 66-quest (the sign, the card, being led), 67-home (furnishing, bed, chest…), 67-tables (all table pages), 67-rooms (the three rooms), 67-town, 68 map and collection, 69 save, 70 main; page.html, style.css, web/ (head, terms) | page |
 
 ## Tests
 
 They write to `$SP` or to `lte-test` in the temporary folder. Every hidden browser draws with the real graphics chip, so two or three at a time are plenty.
 
 - Rules: `walks.cjs 1 15 3`, `ways.cjs 60`, `stuck.cjs`, `pack.cjs fighter,wizard 4`, `whole.cjs cleric 8 1`, `mercy.cjs`, `scroll.cjs` (area scrolls, own and foreign fire), `bot.cjs <class> <floors> <seeds>`.
+- Quests: `quests.cjs story|jobs|pals|odd|doors <from> <to> <seeds>`: a robot that knows nothing but the plan finishes every quest of every kind, on fresh floors and on floors where nothing is left. `follow.mjs`: the same with a finger on the page, through two quests from the sign to the thanks.
 - Things and home: `every.cjs goods|spells|make` (uses everything once, on foes and alone, and makes every recipe), `home.cjs [old sim.cjs]` (prices, upgrades, rooms, 260 old homes, whether money can be made in a circle), `ways2.cjs`.
 - Furniture, tables and rooms with real touches, from the first day's room on: `furnish.mjs`, `turn.mjs` (turning, also with a mouse and keys), `PART=tables tables.mjs`, `PART=rooms tables.mjs`. **Test every feature from what a new player really has**, not from a rich test hero.
-- Page: `watch.sh 45 bard:gel cook:bones` (a robot thumb plays fast while every text is read), the same with `FPS=120 SPEED=1` for a phone's pace, `words.mjs` (opens about 9,800 windows; "Knock Knock" is meant that way), `touch.mjs`, `hand.mjs` (the bag and the picture, with real touches), `models.mjs`, `safari.mjs` (the engine iPhones use, macOS only).
+- Page: `watch.sh 45 bard:gel cook:bones` (a robot thumb plays fast while every text is read), the same with `FPS=120 SPEED=1` for a phone's pace, `words.mjs` (opens about 13,500 windows; "Knock Knock" is meant that way), `touch.mjs`, `hand.mjs` (the bag and the picture, with real touches), `models.mjs`, `safari.mjs` (the engine iPhones use, macOS only).
 - Saving: `cloud.mjs two|clash|late|never|broken|full|gone|reload`.
 - Pictures: `page.mjs <file> 402 750 3 '<steps>'`, `house.mjs` (the house with rooms and tables of any level), `zoo.mjs` (models by name). Layout only shows right with 3 pixels per point.
 - `PAGE=docs/index.html` in front of a page test runs it on the web version, `PAGE=https://…` on a page that is online.

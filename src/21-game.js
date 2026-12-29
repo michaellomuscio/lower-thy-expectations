@@ -128,7 +128,7 @@ function tick(G) {
   if (G.tele.length) for (const t of G.tele.slice()) { const a = actorBy(G, t.a); if (t.mine) { if (!a || a.hp <= 0) { G.tele.splice(G.tele.indexOf(t), 1); say(G, { k: 'unmark', id: t.mine }); } else if (G.t >= t.at) { G.tele.splice(G.tele.indexOf(t), 1); say(G, { k: 'unmark', id: t.mine }); useAbil(G, a, t.ab, t.x, t.y, { ...t.A, later: 0 }, t.tiles); } continue; } if (!a || a.hp <= 0 || t.at < G.t - 300) { G.tele.splice(G.tele.indexOf(t), 1); say(G, { k: 'unmark', id: t.a }); } }
   { const h = G.hero; G.past = G.past || []; G.past.push([h.x, h.y, h.hp, h.mp, M.k]); if (G.past.length > 12) G.past.shift(); }
   for (const a of G.act) if (a.side === 0 && a.hp > 0) regen(G, a); if (G.hero.hp > 0) heroTurn(G);
-  if (M.k[0] === 'f' && G.turn % 60 === 0) wander(G); if (G.act.some((a) => a.hp <= 0 && a !== G.hero)) G.act = G.act.filter((a) => a.hp > 0 || a === G.hero);
+  if (M.k[0] === 'f' && G.turn % 60 === 0) wander(G); if (M.k[0] === 'f' && (G.due || G.turn % 15 === 0)) { delete G.due; tend(G); } if (G.act.some((a) => a.hp <= 0 && a !== G.hero)) G.act = G.act.filter((a) => a.hp > 0 || a === G.hero);
 }
 /* a state that strikes those around: a cloud, bees, a halo. It leaves sleepers alone */
 function auraTurn(G, a, u) {
