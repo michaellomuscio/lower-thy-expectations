@@ -68,7 +68,7 @@ You make a hero, take the stairs, and find out how low things can go.
 ## Your first ten minutes
 
 1. **Make a hero.** Pick a class, a race, a face, and a name, or press *Surprise me* until somebody looks right. On the last page you choose how rough it should be.
-2. **Press the big button.** It says *Explore*. The hero walks ahead alone, fills in the map, picks up what lies around, and stops when something happens.
+2. **Press the big button.** It says *Explore*. The hero walks ahead alone, fills in the map, picks up what lies around, tries the doors, and stops when something happens.
 3. **Hit something.** When somebody is near, the same button says *Attack*.
 4. **Wear the better hat.** A green arrow marks gear that is stronger than what you are wearing. One number, your strength, adds everything up, so you always know.
 5. **Open a box.** The first achievements come quickly, and every one of them brings a loot box.
@@ -89,7 +89,7 @@ You make a hero, take the stairs, and find out how low things can go.
 
 **Nothing happens while you think.** You act, then everybody else acts. Time runs in hundredths of a turn underneath, so a quick rogue really does get more done than a troll in heavy boots.
 
-**The big button does the sensible thing.** Depending on where you are, it says *Explore*, *Attack*, *Rest*, *Open*, *To the gate*, *Stairs*, or *Leave*. You can finish most of a floor with it, and you can ignore it completely: tap the floor to walk there, tap somebody to hit them.
+**The big button does the sensible thing.** Depending on where you are, it says *Explore*, *Attack*, *Rest*, *Open*, *To the gate*, *Stairs*, or *Leave*. You can finish most of a floor with it, and you can ignore it completely: tap the floor to walk there, tap somebody to hit them. *Explore* tries every locked door once and comes back when you have the key. It walks past inns, halls, and clubs, because going in there is up to you.
 
 **Six slots hold what you use most:** abilities, spells, potions, bombs. Tap one, then tap where it should go: somebody, a spot, or yourself. Tap it twice and it picks a target. Whatever burns, freezes, or sticks to the ground shows you first where it will land, and your own fire and gas never hurt you or your friends.
 
@@ -178,7 +178,7 @@ There are four ways up, and they all show in one number.
 | 14 | **The Manor** | Guests are kindly asked to stay | Vampires, ghost maids, family portraits | Countess Overbite |
 | 15 | **Under Everything** | The bottom. He has it upside down | Minotaurs, floating eyes, falling plaster | The Ceiling |
 
-Every floor is put together fresh for every hero, from about 60 by 60 tiles at the top to 86 by 86 at the bottom. Each holds three inns, a shrine, a fountain, a vault, somebody in a cell, traps, plenty of things to smash, and a story in several steps. Most have guild halls or a club as well, and hidden rooms, an arena, or a sphinx with a question. The Cellars have a leak. It is a barrel, and he is wearing a crown.
+Every floor is put together fresh for every hero, from about 60 by 60 tiles at the top to 86 by 86 at the bottom. Each holds three inns, a shrine, a fountain, a vault, somebody in a cell, traps, plenty of things to smash, and a story in several steps. Most have guild halls or a club as well, and hidden rooms, an arena, or a sphinx with a question. Every door leads somewhere, and whatever a floor holds can be walked up to. The Cellars have a leak. It is a barrel, and he is wearing a crown.
 
 After floor 15 the stairs go on. That is the Basement. Nobody has found the end of it, because there is none.
 
@@ -206,7 +206,7 @@ Bosses with a room of their own never come looking for you, and *Explore* walks 
 
 <p align="center"><img src="media/pets.webp" width="100%" alt="The eighteen pets with their names, among them a hen, a pet slime, a barrel crab, a chestling with teeth, a ghost puppy, a brass owl, and a small dragon called Drakelet."></p>
 
-**Pets** hatch from eggs, or you tame them: offer a treat to an animal that is badly hurt. They get fond of you, learn three tricks, and grow from small to grown to enormous. The goose is not for beginners.
+**Pets** hatch from eggs, or you tame them: offer a treat to an animal that is badly hurt. An egg goes into a nest in your own room, and every innkeeper sells one. They get fond of you, learn three tricks, and grow from small to grown to enormous. The goose is not for beginners.
 
 <p align="center"><img src="media/friends.webp" width="100%" alt="The fourteen friends with their names, from Pim the goblin squire to Vesna the vampire."></p>
 
@@ -361,7 +361,7 @@ The details are on the page with [terms and privacy](https://michaellomuscio.git
 
 ## How it is built
 
-About 1.7 MB of plain JavaScript in 74 files, which `build.js` joins into one page. No packages are needed to build or to play it.
+About 1.8 MB of plain JavaScript in 76 files, which `build.js` joins into one page. No packages are needed to build or to play it.
 
 ```mermaid
 flowchart LR
@@ -415,7 +415,7 @@ node build.js
 Then open `docs/index.html` in a browser. There is no server to start. A good build ends with a line like this, and anything else means that the old page is still in place:
 
 ```
-dist/index.html 1697 KB, 74 files
+dist/index.html 1758 KB, 76 files
 ```
 
 The build writes three things: `docs/` (the page for the web), `dist/index.html` (the same game without the legal line and the preview card), and `dist/sim.cjs` (the rules alone, for Node).
@@ -438,6 +438,7 @@ node test/bot.cjs wizard 15 1          # a robot plays a wizard through all fift
 node test/walks.cjs 1 15 3             # can every floor be explored to the end with one button?
 node test/ways.cjs 60                  # is a boss ever the only way to anything?
 node test/stuck.cjs                    # can anybody be locked in?
+node test/doors.cjs new 1 16 3         # does every door open, lead somewhere, and let you out again? (also: older, explore, inside)
 node test/every.cjs goods              # uses every single thing once (also: spells, make)
 node test/home.cjs                     # prices, rooms, tables, and whether money can be made in a circle
 node test/lock.cjs                     # does a locked piece stay on, whatever lies in the bag?
@@ -453,6 +454,7 @@ npm run test:page                      # the main page tests, two at a time
 node test/touch.mjs                    # taps, holds, drags, and pinches
 node test/pick.mjs                     # the six slots: read about everything, choose one thing
 node test/turn.mjs                     # furniture: turned, put down, moved, and turned again
+node test/doors.mjs                    # Explore at locked doors, and a nest from the innkeeper
 PART=tables node test/tables.mjs       # buys, upgrades, and uses every table (also: PART=rooms)
 node test/words.mjs                    # opens thousands of windows and looks for broken text
 node test/iphone.mjs                   # the same with the fingers of a simulated iPhone (a Mac with Xcode and XcodeGen)

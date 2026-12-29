@@ -20,12 +20,14 @@ function wayBy(G, tx, ty, near, through) {
 function wayBack(M, f, x0, y0, goal) {
   const W = M.w, path = []; let [x, y] = goal, guard = 0; while ((x !== x0 || y !== y0) && guard++ < 4000) { path.push([x, y]); const d = f[y * W + x]; let n = null; for (let k = 0; k < 8 && !n; k++) { const px = x - DIRS[k][0], py = y - DIRS[k][1]; if (!inMap(M, px, py) || f[py * W + px] !== d - 1) continue; if (k > 3 && (tileAt(M, x, y) === DOOR || tileAt(M, px, py) === DOOR || (tileAt(M, x, py) !== FLO && tileAt(M, px, y) !== FLO))) continue; n = [px, py]; } if (!n) return null; [x, y] = n; } return path.reverse();
 }
-/* what one opens or picks up in passing */
-const HANDY = (G, t) => (t.k === 'chest' && (!t.lock || hasGood(G, 'k_iron'))) || t.k === 'lost' || t.k === 'drop' || (!t.done && (t.k === 'bookc' || t.k === 'cauld'));
+/* what one opens or picks up in passing. The three things in a vault: one walks up to them once, and is asked */
+const HANDY = (G, t) => (t.k === 'chest' && (!t.lock || hasGood(G, 'k_iron'))) || t.k === 'lost' || t.k === 'drop' || (!t.done && (t.k === 'bookc' || t.k === 'cauld' || t.k === 'cage' || (t.k === 'ped' && !t.saw)));
 /* the next thing to walk to when one just looks around: { x, y, use } or null when all is seen */
 function exploreGoal(G, through) {
   if (!through && !SHUT) { const R = shutRooms(G), g = R.length ? withShut(R, () => exploreGoal(G)) : null; if (g) return g; } const M = G.M, W = M.w, f = heroFlood(G, undefined, through);
   let b = null, bs = 1e9, b8 = null, bd = 1e9; for (const t of M.things) { const i = t.y * W + t.x; if ((!M.seen[i] && !t.known) || !HANDY(G, t)) continue; let d = 1e9; if (SOLID.has(t.k)) { const q = besides(M, f, t.x, t.y); if (q) d = q[2]; } else if (f[i] >= 0) d = f[i]; if (d < 1e8 && d - 7 < bs) { bs = d - 7; b = { x: t.x, y: t.y, use: SOLID.has(t.k) ? 1 : 0, t }; } }
+  /* a locked door gets tried, and opened as soon as there is a key for it */
+  for (const k in M.locks || {}) { const i = +k, x = i % W, y = (i / W) | 0; if (M.t[i] !== LOCK || !M.seen[i] || !worthTry(G, i)) continue; const q = besides(M, f, x, y); if (q && q[2] - 3 < bs) { bs = q[2] - 3; b = { x, y, use: 1, door: 1 }; } }
   for (let i = 0; i < f.length; i++) { if (f[i] < 0 || f[i] >= bs) continue; const x = i % W, y = (i / W) | 0; if (!f[i]) continue; let un = 0; for (let k = 0; k < 4; k++) { const a = x + DIRS[k][0], c = y + DIRS[k][1]; if (inMap(M, a, c) && !M.seen[c * W + a]) { un = 1; break; } } if (un) { const c = f[i]; if (c < bs) { bs = c; b = { x, y, use: 0 }; } } else if (!b && f[i] < bd) for (let k = 4; k < 8; k++) { /* around a corner, past the lava */ const a = x + DIRS[k][0], c = y + DIRS[k][1]; if (inMap(M, a, c) && !M.seen[c * W + a] && (M.t[y * W + a] === FLO || M.t[c * W + x] === FLO)) { bd = f[i]; b8 = { x, y, use: 0 }; break; } } } if (!b) b = b8; if (!b && !through && G.zones.length) { const w = exploreGoal(G, 1); if (w) return { ...w, wait: 1 }; } if (!b && !through && G.act.some((a) => a.ai === 'still' && a.side === 1 && a.hp > 0)) { const w = exploreGoal(G, 1); if (w) return w; } if (!b && through !== 2 && !SHUT && seenShare(G) < 0.92) { const w = exploreGoal(G, 2); if (w) return { ...w, hot: 1 }; } return b;
 }
 /* is there anything to look at besides the rooms of bosses that can wait? */

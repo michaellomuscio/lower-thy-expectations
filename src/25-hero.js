@@ -76,7 +76,7 @@ function takeSpec(G, s) { const h = G.hero, i = h.need.indexOf('spec'); if (i < 
 
 /* ---- every step, every turn ---- */
 function heroStep(G) {
-  const h = G.hero, M = G.M; count(G, 'steps'); if (M.k[0] !== 'f') return; search(G, 0); const i = h.y * M.w + h.x, hd = M.hd[i]; if (hd && hd !== G.hood) { G.hood = hd; const H = M.hoods[hd - 1]; if (H) say(G, { k: 'hood', n: H.n, boss: H.boss && !H.done ? H.boss : '', done: H.done ? 1 : 0 }); }
+  const h = G.hero, M = G.M; count(G, 'steps'); if (M.k[0] !== 'f') return; search(G, 0); const i = h.y * M.w + h.x, hd = M.hd[i]; if (hd && hd !== G.hood) { G.hood = hd; const H = M.hoods[hd - 1]; /* again: one has been here before */ if (H) { say(G, { k: 'hood', n: H.n, boss: H.boss && !H.done ? H.boss : '', done: H.done ? 1 : 0, again: H.in ? 1 : 0 }); H.in = 1; } }
   const t = thingAt(M, h.x, h.y); if (t && t.k === 'down' && !stairsOpen(G)) say(G, { k: 'cant', tx: 'The stairs are locked, and the city boss has the key.' }); else if (t && (t.k === 'down' || t.k === 'up')) say(G, { k: 'stairs', d: t.k }); if (t && t.k === 'lost') { dropThing(M, t); say(G, { k: 'pick', x: h.x, y: h.y, tx: t.n }); jobTick(G, 'fetch', t.job, 1); } if (t && t.k === 'drop') { dropThing(M, t); gain(G, t.list, h.x, h.y); }
 }
 function heroTurn(G) { const h = G.hero; if (h.meal && --h.meal.n <= 0) { h.meal = null; changed(G); } if (h.rest && --h.rest <= 0) { h.rest = 0; } if (G.fight) { G.ft = (G.ft || 0) + 1; for (const p of petsOut(G)) if (G.turn % 4 === 0) practise(G, 'beast', 1.3); if (G.party.length && G.turn % 4 === 0) practise(G, 'lead', 1.3); } if (h.hp < h.mhp * 0.3 && G.fight) floorSays(G, 'low'); }

@@ -77,16 +77,20 @@ function tryFloor(fl, seed) {
   for (let k = 1; k < 5; k++) { const mine = free.filter((c) => c.hood === k && !c.gate && c !== start && joined(c)); if (mine.length < 2) return null; const c = mine.sort((a, b) => dS.get(b) * 2 + (b.ln.length < 2 ? 2 : 0) - dS.get(a) * 2 - (a.ln.length < 2 ? 2 : 0))[0]; c.k = 'lair'; }
   /* nobody has to go through a boss's room to get anywhere: whatever lies behind one gets a way around */
   { const bare = free.filter((c) => c.k !== 'lair').length, side = () => { const s = new Set([start]); for (const c of s) for (const o of c.ln) if (o.k !== 'lair') s.add(o); return s; }; for (let s = side(); s.size < bare; s = side()) { const o = []; for (const c of s) for (const n of nb(c)) if (n.k !== 'lair' && !s.has(n)) o.push([c, n]); if (!o.length) return null; link(...D.pick(o)); } }
-  const dN = dist(start);
   start.k = 'start';
   /* ---- what else there is ---- */
   const plainCells = () => free.filter((c) => !c.k), give = (k, f) => { const o = plainCells().filter((c) => !c.gate); if (!o.length) return null; const c = D.weigh(o, f || (() => 1)); c.k = k; return c; }, leaf = (c) => (c.ln.length < 2 ? 6 : c.ln.length < 3 ? 1.5 : 0.3);
   give('vault', leaf); if (fl > 1) give('arena', (c) => (c.ln.length > 1 ? 2 : 1)); give('cell', (c) => leaf(c) * (dS.get(c) > 2 ? 1 : 0.05)); give('shrine'); give('fount'); if (fl > 1 && D.chance(0.6)) give('sphinx'); if (D.chance(0.75)) give('den', leaf); if (D.chance(0.6)) give('store', leaf);
   if (F.look === 'crypt' || F.look === 'manor' || F.look === 'sands') give('yard'); if (D.chance(0.5)) give('camp');
+  /* a room with a lock has one way in, and never through a boss. Nobody has to go through it to get anywhere else */
+  const locked = (c) => c.k in LOCKED, plain9 = (c) => c.k !== 'lair' && !locked(c), unlink = (a, b) => { a.ln.splice(a.ln.indexOf(b), 1); b.ln.splice(b.ln.indexOf(a), 1); };
+  for (const c of free) if (locked(c)) { const near = (L) => L.filter(plain9).sort((a, b) => dS.get(a) - dS.get(b))[0], n = near(c.ln) || near(nb(c)); if (!n) return null; for (const o of c.ln.slice()) unlink(c, o); link(c, n); }
+  { const all = free.filter(plain9).length, side = () => { const s = new Set([start]); for (const c of s) for (const o of c.ln) if (plain9(o)) s.add(o); return s; }; let s = side(); for (; s.size < all; s = side()) { const o = []; for (const c of s) for (const n of nb(c)) if (plain9(n) && !s.has(n)) o.push([c, n]); if (!o.length) return null; link(...D.pick(o)); } for (const c of free) if (c.k === 'lair' && !c.ln.some((o) => s.has(o))) { const n = nb(c).find((o) => s.has(o)); if (!n) return null; link(c, n); } }
+  const dN = dist(start);
   /* ---- rooms ---- */
   for (const c of cells) {
     if (c.gone) continue; let r; const X = c.i * CELL + 1, Y = c.j * CELL + 1;
-    if (c.boss) r = { x: X + 2, y: Y + 1, w: CELL * 2 - 5, h: CELL - 3, plain: 1, k: 'city' }; else { const big = c.k === 'lair' || c.k === 'arena', w = big ? 10 : D.range(5, caves ? 10 : 9), h = big ? 9 : D.range(5, caves ? 9 : 8); r = { x: X + 1 + D.int(CELL - 1 - w), y: Y + 1 + D.int(CELL - 1 - h), w, h, k: c.k || '' }; if (['vault', 'cell', 'store', 'start'].includes(c.k)) { r.plain = 1; r.w = min(r.w, 7); r.h = min(r.h, 6); } if (c.k === 'lair' || c.k === 'arena') r.plain = !caves; }
+    if (c.boss) r = { x: X + 2, y: Y + 1, w: CELL * 2 - 5, h: CELL - 3, plain: 1, k: 'city' }; else { const big = c.k === 'lair' || c.k === 'arena', w = big ? 10 : D.range(5, caves ? 10 : 9), h = big ? 9 : D.range(5, caves ? 9 : 8); r = { x: X + 1 + D.int(CELL - 1 - w), y: Y + 1 + D.int(CELL - 1 - h), w, h, k: c.k || '' }; if (['vault', 'cell', 'store', 'start'].includes(c.k)) { r.plain = 1; r.w = min(r.w, 7); r.h = min(r.h, 6); } /* no corridor runs along its wall */ if (locked(c)) { r.x = max(r.x, X + (caves ? 3 : 2)); r.y = max(r.y, Y + (caves ? 3 : 2)); } if (c.k === 'lair' || c.k === 'arena') r.plain = !caves; }
     r.id = M.rooms.length; r.hood = c.boss ? 5 : c.hood; r.d = c.boss ? 99 : dN.get(c); c.r = r; M.rooms.push(r); if (twin === c || far === c) twin.r = r; carveRoom(M, D, r, style, r.id);
   }
   /* ---- ways between them ---- */
@@ -121,12 +125,12 @@ function tryFloor(fl, seed) {
   /* a barrel or a chair that cuts something off goes away again */
   const LOOSE = ['prop', 'barrel', 'crate', 'vase', 'bookc', 'cauld', 'grave', 'coffin'], good = () => { const d = need(); return mustReach(d) && whole(d) && around(round9()); }; let ok9 = good();
   for (let i = 0; i < 5 && !ok9; i++) { const d = need(), e = round9(), cuts = (t, f, on) => { let a = 0, b = 0; for (const [p, q] of DIRS) { const x = t.x + p, y = t.y + q; if (!inMap(M, x, y) || !step(x, y) || !on(x, y)) continue; if (f[y * W + x] >= 0) a = 1; else b = 1; } return a && b; }, out = M.things.filter((t) => LOOSE.includes(t.k) && !t.story && (cuts(t, d, () => 1) || cuts(t, e, (x, y) => !inL(x, y)))); if (!out.length) break; for (const t of out) dropThing(M, t); ok9 = good(); }
-  return ok9 ? M : null;
+  if (!ok9 || M.bad) return null; openWays(M); plainDoors(M); M.dr = 1; return doorTrouble(M).length ? null : M;
 }
 const roomTiles = (M, r) => { const o = []; for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) if (inMap(M, x, y) && M.rm[y * M.w + x] === r.id + 1 && M.t[y * M.w + x] === FLO) o.push([x, y]); return o; };
 const tileReach = (M, d, p) => DIRS.slice(0, 4).some(([a, b]) => inMap(M, p[0] + a, p[1] + b) && d[(p[1] + b) * M.w + p[0] + a] >= 0);
 /* can something be put here without cutting the way? */
-function mayBlock(M, x, y) { if (M.t[y * M.w + x] !== FLO || thingAt(M, x, y) || /* the mat in front of a door */ (thingAt(M, x, y - 1) || {}).k === 'port' || (M.g[y * M.w + x] && GROUND[GKEY[M.g[y * M.w + x]]].no)) return false; const ring = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]], o = ring.map(([a, b]) => { if (!openTile(M, x + a, y + b)) return false; const g = GROUND[GKEY[M.g[(y + b) * M.w + x + a]]]; return !(g && (g.no || g.hurt || g.zap)); }); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = tileAt(M, x + a, y + b); if (k !== FLO && k !== WALL) return false; } let ch = 0; for (let i = 0; i < 8; i++) if (o[i] && !o[(i + 1) % 8]) ch++; return ch <= 1; }
+function mayBlock(M, x, y) { if (M.t[y * M.w + x] !== FLO || thingAt(M, x, y) || /* the mat in front of a door, and the way to it */ (thingAt(M, x, y - 1) || {}).k === 'port' || ((thingAt(M, x, y - 2) || {}).k === 'port' && M.t[(y - 1) * M.w + x] === FLO) || (M.g[y * M.w + x] && GROUND[GKEY[M.g[y * M.w + x]]].no)) return false; const ring = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]], o = ring.map(([a, b]) => { if (!openTile(M, x + a, y + b)) return false; const g = GROUND[GKEY[M.g[(y + b) * M.w + x + a]]]; return !(g && (g.no || g.hurt || g.zap)); }); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = tileAt(M, x + a, y + b); if (k !== FLO && k !== WALL) return false; } let ch = 0; for (let i = 0; i < 8; i++) if (o[i] && !o[(i + 1) % 8]) ch++; return ch <= 1; }
 
 const chestLuck = (D, fl) => { const q = D.next() + fl * 0.006; return q > 0.985 ? 4 : q > 0.93 ? 3 : q > 0.74 ? 2 : q > 0.42 ? 1 : 0; };
 /* a hidden room: a small one dug into the rock, whose way in looks like a wall. It never opens into another room that is closed. Tries one place */
@@ -153,16 +157,17 @@ function furnish(M, D, o) {
   /* city: the stairs at the back, the boss in front of them */
   const C = M.rooms.find((r) => r.k === 'city'), gLeft = M.gate[0] < C.x + C.w / 2, sxx = gLeft ? C.x + C.w - 2 : C.x + 1; put('down', [sxx, C.y + (C.h >> 1)]); M.throne = [gLeft ? C.x + C.w - 6 : C.x + 5, C.y + (C.h >> 1)];
   for (const [a, b] of [[4, 2], [4, C.h - 3], [C.w - 5, 2], [C.w - 5, C.h - 3], [9, 2], [9, C.h - 3]]) put('column', [C.x + a, C.y + b]);
-  /* special rooms */
-  for (const r of room('vault')) { r.closed = 1; for (let i = 0, l = [[-2, 0], [0, 0], [2, 0]]; i < 3; i++) { const m = mid(r), x = m[0] + l[i][0], y = m[1]; if (tileAt(M, x, y) === FLO && !thingAt(M, x, y)) put('ped', [x, y], { nr: i }); } shut(M, r, LOCK, 1); }
-  for (const r of room('store')) { r.closed = 1; shut(M, r, LOCK); for (let i = 0; i < 2; i++) put('chest', spot(r), { t: min(4, chestTier() + 1) }); for (let i = 0; i < 4; i++) put(D.pick(['barrel', 'crate']), spot(r)); }
-  for (const r of room('cell')) { r.closed = 1; shut(M, r, LOCK, 2); put('cage', mid(r), { pal: F.friend }); }
+  /* special rooms. What needs a key gets its one door before anything is put in there at random */
+  const shutR = M.rooms.filter((r) => r.k in LOCKED); for (const r of shutR) r.closed = 1;
+  for (const r of room('vault')) { for (let i = 0, l = [[-2, 0], [0, 0], [2, 0]]; i < 3; i++) { const m = mid(r), x = m[0] + l[i][0], y = m[1]; if (tileAt(M, x, y) === FLO && !thingAt(M, x, y)) put('ped', [x, y], { nr: i }); } }
+  for (const r of room('cell')) put('cage', mid(r), { pal: F.friend }); { const land = keyless(M); for (const r of shutR) if (!shut(M, r, land)) M.bad = 1; } if (M.bad) return;
+  for (const r of room('store')) { for (let i = 0; i < 2; i++) put('chest', spot(r), { t: min(4, chestTier() + 1) }); for (let i = 0; i < 4; i++) put(D.pick(['barrel', 'crate']), spot(r)); }
   for (const r of room('arena')) put('bell', mid(r)); for (const r of room('shrine')) put('shrine', mid(r), { el: D.pick(['fire', 'ice', 'bolt', 'pois', 'dark', 'holy']) }); for (const r of room('fount')) put('fount', mid(r)); for (const r of room('sphinx')) put('sphinx', mid(r), { q: D.int(99) });
   for (const r of room('yard')) for (let i = 0; i < 5; i++) put(D.chance(0.5) ? 'grave' : 'coffin', spot(r)); for (const r of room('den')) put('chest', spot(r), { t: min(5, chestTier() + 1), lock: D.chance(0.5) ? 1 : 0 }); for (const r of room('camp')) { put('fire', mid(r)); put('cart', spot(r)); }
   /* secret rooms: a dead end whose way in looks like a wall, or a small room dug into the rock */
-  M.secrets = 0; for (let i = 0; i < 900 && M.secrets < 2 + (fl > 5 ? 1 : 0); i++) hideRoom(M, D, fl); const sills = new Set(); for (let i = 0; i < M.t.length; i++) if (M.t[i] === SECRET) for (const [a, b] of DIRS) sills.add(i + b * W + a); for (const t of M.things) if (t.k === 'port') sills.add((t.y + 1) * W + t.x);
+  M.secrets = 0; for (let i = 0; i < 900 && M.secrets < 2 + (fl > 5 ? 1 : 0); i++) hideRoom(M, D, fl); const sills = new Set(); for (let i = 0; i < M.t.length; i++) if (M.t[i] !== FLO && M.t[i] !== WALL) for (const [a, b] of DIRS) sills.add(i + b * W + a); for (const t of M.things) if (t.k === 'port') sills.add((t.y + 1) * W + t.x).add((t.y + 2) * W + t.x);
   /* ground: patches, taken back when they would cut the floor in two */ o.mark();
-  for (const [k, n] of F.terr) { const G0 = GROUND[k], cnt = round(n * M.rooms.length * 0.13 * (0.8 + D.next() * 0.5)); for (let i = 0; i < cnt; i++) { const r = D.pick(M.rooms); if (['city', 'vault', 'cell', 'secret', 'start'].includes(r.k) || (r.k === 'lair' && G0.no)) continue; const old = [], tiles = roomTiles(M, r); if (!tiles.length) continue;
+  for (const [k, n] of F.terr) { const G0 = GROUND[k], cnt = round(n * M.rooms.length * 0.13 * (0.8 + D.next() * 0.5)); for (let i = 0; i < cnt; i++) { const r = D.pick(M.rooms); if (['city', 'vault', 'cell', 'store', 'secret', 'start'].includes(r.k) || (r.k === 'lair' && G0.no)) continue; const old = [], tiles = roomTiles(M, r); if (!tiles.length) continue;
     if (k === 'shelf') { /* rows of shelves with gaps */ const hor = r.w > r.h; for (const [x, y] of tiles) { const a = hor ? x - r.x : y - r.y, b = hor ? y - r.y : x - r.x, L = hor ? r.h : r.w; if (a % 3 === 1 && b > 0 && b < L - 1 && !thingAt(M, x, y) && D.chance(0.92) && !sills.has(y * W + x)) old.push([x, y]); } }
     else { const [cx, cy] = D.pick(tiles), rad = D.real(1.2, k === 'deep' || k === 'lava' || k === 'quick' ? 2.4 : 3.6), rag = D.real(0.5, 1); for (const [x, y] of tiles) if (hypot(x - cx, y - cy) + D.next() * rag < rad && !M.g[y * W + x] && !thingAt(M, x, y) && !((G0.no || G0.hurt || G0.zap || G0.burn) && sills.has(y * W + x))) old.push([x, y]); }
     for (const [x, y] of old) M.g[y * W + x] = GID[k]; if (k === 'deep') for (const [x, y] of old) for (const [a, b] of DIRS) if (tileAt(M, x + a, y + b) === FLO && !M.g[(y + b) * W + x + a] && !thingAt(M, x + a, y + b)) M.g[(y + b) * W + x + a] = GID.water;
@@ -182,5 +187,52 @@ function furnish(M, D, o) {
   /* traps, hidden */
   const kinds = Object.keys(TRAPS).filter((k) => TRAPS[k].f <= fl), nT = round(5 + M.rooms.length * 0.3 + fl * 0.5); for (let i = 0; i < nT; i++) { const x = D.range(1, W - 2), y = D.range(1, M.h - 2), k = y * W + x; if (M.t[k] !== FLO || M.hd[k] === 6 || M.g[k] || !mayBlock(M, x, y) || cheb(x, y, M.start[0], M.start[1]) < 6) { i -= 0.8; continue; } put('trap', [x, y], { tr: D.pick(kinds), hid: 1 }); }
 }
-/* closes every way into a room. gold: the vault, 2: a cell */
-function shut(M, r, kind, lv) { for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) { if (M.rm[y * M.w + x] === r.id + 1) continue; const k = tileAt(M, x, y); if (k === FLO || k === DOOR) { M.t[y * M.w + x] = kind; M.locks = M.locks || {}; M.locks[y * M.w + x] = lv || 0; const t = thingAt(M, x, y); if (t) dropThing(M, t); } } }
+
+/* ===== doors. Whoever opens one can walk through =====
+   Rooms with a lock, and the key it takes. 0: iron, 1: gold, 2: the key to the cell */
+const LOCKED = { store: 0, vault: 1, cell: 2 }, inWall = (r, x, y) => x >= r.x - 1 && x <= r.x + r.w && y >= r.y - 1 && y <= r.y + r.h, edgeOf = (r) => { const o = []; for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) if (x < r.x || y < r.y || x >= r.x + r.w || y >= r.y + r.h) o.push([x, y]); return o; };
+/* a tile one can stand on without getting hurt */
+const calmTile = (M, x, y) => { if (!openTile(M, x, y)) return false; const g = GROUND[GKEY[M.g[y * M.w + x]]]; return !(g && (g.hurt || g.zap || g.burn)); };
+/* as far as one gets without a key: steps from the stairs. The walls of locked rooms are out of it, whatever stands open there */
+const keyless = (M) => { const L = M.rooms.filter((r) => r.k in LOCKED); return flood(M, M.start[0], M.start[1], (x, y) => calmTile(M, x, y) && !L.some((r) => inWall(r, x, y))); };
+/* the best place for the door of a room: { x, y, dig: the tiles to dig in front of it }. Straight in the wall, free on both sides, with as little digging as possible, and near. like(i): there was one before. far: how much may be dug */
+function doorFor(M, r, land, like, far) {
+  const W = M.w, N = W * M.h, S4 = DIRS.slice(0, 4), away = M.rooms.filter((q) => q.closed || q.k === 'lair' || q.k === 'city' || q.k in LOCKED), off = (x, y) => M.hd[y * W + x] === 6 || away.some((q) => inWall(q, x, y)), L = [];
+  for (const [x, y] of edgeOf(r)) for (const [p, q] of S4) { const a = x + p, b = y + q, u = x - p, v = y - q; if (a < r.x || b < r.y || a >= r.x + r.w || b >= r.y + r.h || M.rm[b * W + a] !== r.id + 1 || !calmTile(M, a, b) || !inMap(M, u, v)) continue; L.push([x, y, v * W + u]); }
+  const best = (cost) => { let b = null, bs = 1e9; for (const [x, y, o] of L) { const c = cost(o); if (!c) continue; const s = c[0] * 40 + c[1] * 0.5 - (like && like(y * W + x) ? 30 : 0); if (s < bs) { bs = s; b = { x, y, o }; } } return b; }, good = (i) => land[i] >= 0 && M.t[i] === FLO, near = best((o) => good(o) && [0, land[o]]); if (near) return { ...near, dig: [] };
+  /* rock that may go: not the wall of anything that has to stay shut, and not next to what a door hangs in. A passage that has lost its other end costs nothing */
+  const rock = (x, y) => x > 0 && y > 0 && x < W - 1 && y < M.h - 1 && M.t[y * W + x] === WALL && !thingAt(M, x, y) && !off(x, y) && S4.every(([a, b]) => { const u = x + a, v = y + b, k = tileAt(M, u, v); return inWall(r, u, v) || ((k === WALL || k === FLO) && (thingAt(M, u, v) || {}).k !== 'port'); }), lost = (x, y) => M.t[y * W + x] === FLO && !M.rm[y * W + x] && calmTile(M, x, y) && !off(x, y);
+  const C = new Int16Array(N).fill(-1), P = new Int32Array(N).fill(-1), n = new Int16Array(N); let lev = []; for (let i = 0; i < N; i++) if (good(i)) { C[i] = 0; n[i] = land[i]; lev.push(i); }
+  for (let c = 0; c <= far && lev.length; c++) { const next = []; for (const i of lev) for (const [p, q] of S4) { const x = i % W + p, y = ((i / W) | 0) + q, k = y * W + x; if (!inMap(M, x, y) || C[k] >= 0) continue; const f = lost(x, y); if (!f && (c === far || !rock(x, y))) continue; C[k] = c + (f ? 0 : 1); P[k] = i; n[k] = n[i] + 1; (f ? lev : next).push(k); } lev = next; }
+  const b = best((o) => C[o] >= 0 && [C[o], n[o]]); if (!b) return null; const dig = []; for (let i = b.o; i >= 0 && !good(i); i = P[i]) if (M.t[i] === WALL) dig.push([i % W, (i / W) | 0]); return { ...b, dig };
+}
+/* gives a room its one door and walls up every other opening. kind: LOCK, or DOOR for one that has been opened already. false: there is no place for a door */
+function shut(M, r, land, like, kind = LOCK, far = 9) {
+  const W = M.w, d = doorFor(M, r, land, like, far); if (!d) return false; M.locks = M.locks || {}; for (const [x, y] of edgeOf(r)) { const i = y * W + x; if (M.t[i] === WALL) continue; const t = thingAt(M, x, y); if (t && t.k !== 'port') dropThing(M, t); M.t[i] = WALL; M.g[i] = 0; M.rm[i] = 0; delete M.locks[i]; }
+  for (const [x, y] of d.dig) { M.t[y * W + x] = FLO; M.g[y * W + x] = 0; } M.t[d.y * W + d.x] = kind; M.locks[d.y * W + d.x] = LOCKED[r.k]; return true;
+}
+/* ---- making room: for a door, or for something one wants ---- */
+const SPARE = ['prop', 'barrel', 'crate', 'vase'], WANTED = new Set(['up', 'down', 'chest', 'cage', 'ped', 'bell', 'shrine', 'fount', 'sphinx', 'bookc', 'cauld', 'cart', 'grave', 'coffin', 'guest', 'thread', 'rootk', 'bigcry', 'lost', 'drop', 'keeper']), nobody = () => false;
+/* a tile one has to be able to stand on. Lava goes out, what can be spared goes away, the rest moves over a little. busy(x, y): somebody stands there */
+function makeRoom(M, x, y, busy = nobody) {
+  const W = M.w, i = y * W + x; if (M.t[i] !== FLO || calmTile(M, x, y)) return; const q = thingAt(M, x, y), g = GROUND[GKEY[M.g[i]]]; if (g && (g.no || g.hurt || g.zap || g.burn)) M.g[i] = 0; M.ver = (M.ver || 0) + 1; if (!q || !SOLID.has(q.k)) return; dropThing(M, q); if (SPARE.includes(q.k)) return;
+  let b = null, bd = 1e9; for (let v = 1; v < M.h - 1; v++) for (let u = 1; u < W - 1; u++) { const d = hypot(u - x, v - y) + (M.rm[v * W + u] === M.rm[i] ? 0 : 6); if (d < bd && (u !== x || v !== y) && M.t[v * W + u] === FLO && M.hd[v * W + u] !== 6 && mayBlock(M, u, v) && !busy(u, v) && !(M.rm[v * W + u] && M.rooms[M.rm[v * W + u] - 1].closed)) { bd = d; b = [u, v]; } } if (b) putThing(M, { ...q, x: b[0], y: b[1] });
+}
+/* the shortest way from a tile to one where to(x, y) holds: whatever is in the way makes room. not: a tile it may not lead over. keep: what stands on the first tile stays */
+function clearWay(M, x, y, to, { not, keep, busy } = {}) {
+  const W = M.w, D = new Map([[y * W + x, 0]]), q = [[0, x, y, null]]; while (q.length) { q.sort((a, b) => a[0] - b[0]); const o = q.shift(), [d, a, b] = o; if (d > D.get(b * W + a)) continue; if (to(a, b)) { for (let p = o; p && (p[3] || !keep); p = p[3]) makeRoom(M, p[1], p[2], busy); return true; } for (const [p, s] of DIRS.slice(0, 4)) { const u = a + p, v = b + s, i = v * W + u, t = thingAt(M, u, v), c = d + (calmTile(M, u, v) ? 0.1 : t && SOLID.has(t.k) && !SPARE.includes(t.k) ? 9 : 1); if (!inMap(M, u, v) || i === not || c > 30 || !M.t[i] || M.t[i] === CRACK || c >= (D.has(i) ? D.get(i) : 1e9)) continue; D.set(i, c); q.push([c, u, v, o]); } } return false;
+}
+/* as far as one gets without being hurt, once every door is open */
+const allOpen = (M) => { const T = M.t; M.t = T.map((k) => (k === LOCK || k === SECRET || k === GATE ? DOOR : k)); try { return flood(M, M.start[0], M.start[1], (x, y) => calmTile(M, x, y)); } finally { M.t = T; } }, atThing = (M, d, t) => d[t.y * M.w + t.x] >= 0 || (SOLID.has(t.k) && !!besides(M, d, t.x, t.y));
+/* whatever there is to open, to use or to take can be walked up to. What stands in a pocket nobody ever gets into goes away. Returns how many could not */
+function openWays(M, busy) { let d = null, n = 0; for (const t of M.things.slice()) { if (t.done || !WANTED.has(t.k)) continue; d = d || allOpen(M); if (atThing(M, d, t)) continue; n++; const e = d; if (clearWay(M, t.x, t.y, (x, y) => e[y * M.w + x] >= 0, { keep: 1, busy })) d = null; else if (!['keeper', 'up', 'down'].includes(t.k)) dropThing(M, t); } return n; }
+/* what is on the four sides of a door: 1 free, 0 wall, -1 something in the way, 2 another door */
+const aroundDoor = (M, x, y) => DIRS.slice(0, 4).map(([a, b]) => { const k = tileAt(M, x + a, y + b); return k === WALL || k === CRACK ? 0 : k !== FLO ? 2 : calmTile(M, x + a, y + b) ? 1 : -1; });
+const straight = (s) => (s[0] === 1 && s[2] === 1 && !s[1] && !s[3]) || (s[1] === 1 && s[3] === 1 && !s[0] && !s[2]);
+/* a wooden door that does not stand between two free tiles in a wall is no door at all: the way stays, the door goes */
+function plainDoors(M) { for (let i = 0; i < M.t.length; i++) if (M.t[i] === DOOR && !(M.locks && M.locks[i] !== undefined) && !straight(aroundDoor(M, i % M.w, (i / M.w) | 0))) M.t[i] = FLO; }
+/* everything that is wrong with the doors of a floor. Empty: whoever opens one gets through, and nothing stands in front of an inn */
+function doorTrouble(M) {
+  const o = [], W = M.w, d = flood(M, M.start[0], M.start[1], (x, y) => openTile(M, x, y)), S4 = DIRS.slice(0, 4), n = new Map(); for (let i = 0; i < M.t.length; i++) { const k = M.t[i], x = i % W, y = (i / W) | 0; if (k === WALL || k === FLO || k === CRACK) continue; const s = aroundDoor(M, x, y); if (!straight(s)) o.push({ x, y, k, tx: 'leads nowhere', s }); else if (!S4.some(([a, b]) => d[(y + b) * W + x + a] >= 0)) o.push({ x, y, k, tx: 'out of reach' }); if (k === LOCK) for (const r of M.rooms) if (r.k in LOCKED && inWall(r, x, y)) n.set(r, (n.get(r) || 0) + 1); }
+  for (const r of M.rooms) if (r.k in LOCKED && r.closed && n.get(r) !== 1) o.push({ x: r.x, y: r.y, k: r.k, tx: 'has ' + (n.get(r) || 0) + ' doors' }); for (const t of M.things) if (t.k === 'port' && !(d[(t.y + 1) * W + t.x] >= 0 && M.t[(t.y + 1) * W + t.x] === FLO && calmTile(M, t.x, t.y + 1))) o.push({ x: t.x, y: t.y, k: 'port', tx: 'nobody can stand in front of it' }); return o;
+}

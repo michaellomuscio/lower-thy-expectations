@@ -21,7 +21,7 @@ const PET = {
   drakelet: { n: 'Drakelet', b: 'drake', from: ['drake'], hp: 1.3, d: 1.3, sp: 115, el: 'fire', ab: ['mbreath', 'mleap', 'mrain'], own: { dmg: 5 }, tr: 'fly', w: 1, f: 8, col: '#c84a3a', names: ['Matches', 'Toasty', 'Lord Singe', 'Kettle'], tx: 'Small dragon. Please do not tell it about the first word.' },
 };
 const PETS = Object.keys(PET);
-for (const k of PETS) { const P = PET[k]; P.k = k; P.tr = (P.tr || '').split(' ').filter(Boolean); GOOD['e_' + k] = { k: 'e_' + k, n: P.n + ' Egg', c: 'egg', v: 120 + 40 * (6 - min(5, P.w)) + (P.f || 0) * 20, w: P.w, f: P.f || 1, col: P.col, pet: k, tx: 'Goes into the hatchery in your own room. ' + P.tx }; }
+for (const k of PETS) { const P = PET[k]; P.k = k; P.tr = (P.tr || '').split(' ').filter(Boolean); GOOD['e_' + k] = { k: 'e_' + k, n: P.n + ' Egg', c: 'egg', v: 120 + 40 * (6 - min(5, P.w)) + (P.f || 0) * 20, w: P.w, f: P.f || 1, col: P.col, pet: k, tx: 'Goes into a nest in your own room. ' + P.tx }; }
 for (const k of PETS) { const q = PET[k].w; GOOD['e_' + k].t = q > 4 ? 0 : q > 3 ? 1 : q > 2 ? 2 : q > 1 ? 3 : 4; }
 GOOD.f_egg = { k: 'f_egg', n: 'Fresh Egg', c: 'food', t: 0, v: 10, w: 0, col: '#fff4e0', use: { hp: 0.25, eat: 200, m: { hpp: 5 } }, tx: 'With the compliments of the hen.' };
 const BONDS = [0, 40, 120], petStage = (p) => (p.bond >= 120 ? 2 : p.bond >= 40 ? 1 : 0), STAGE = ['small', 'grown', 'enormous'];

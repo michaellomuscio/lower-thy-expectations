@@ -158,15 +158,31 @@ function askedFor(G) {
 function doable(G, j) {
   const F = floorOf(G, j.fl); if (!F) return true; const M = F.M; if (j.t === 'kill') return !!MON[j.key] && MON[j.key].ai !== 'sneak'; if (j.t === 'arena') return !!bellOf(M); if (j.t === 'free') return M.things.some((t) => t.k === 'cage' && !t.done); if (j.t === 'secret') return hiddenDoors(G, F).length > 0; if (j.t === 'brew') return ownTab(G, 'still'); return true;
 }
-/* nothing may stand in front of a door. What can be spared goes, the rest moves over */
-function clearMat(G, t) {
-  const M = G.M, x = t.x, y = t.y + 1, i = y * M.w + x; if (openTile(M, x, y)) return; const q = thingAt(M, x, y), r = M.rm[i] && M.rooms[M.rm[i] - 1]; if (M.t[i] !== FLO) return; if (GROUND[GKEY[M.g[i]]] && GROUND[GKEY[M.g[i]]].no) M.g[i] = 0; if (q && SOLID.has(q.k)) { dropThing(M, q); if (!['prop', 'barrel', 'crate', 'vase'].includes(q.k)) { const l = r ? roomTiles(M, r).filter(([a, b]) => mayBlock(M, a, b) && !actorAt(G, a, b)) : [], p = l.length ? G.dice.pick(l) : null; if (p) putThing(M, { ...q, x: p[0], y: p[1] }); } } M.ver = (M.ver || 0) + 1;
+/* ---- doors ---- */
+const busyAt = (G) => (x, y) => !!actorAt(G, x, y);
+/* nothing may stand in front of the door of an inn */
+const clearMat = (G, t) => makeRoom(G.M, t.x, t.y + 1, busyAt(G));
+/* a floor from before: each room with a lock gets its one door, what has been unlocked stays open and leads inside, and nobody opens a door and stands in front of a wall, a shelf or a pool of lava */
+function mendDoors(G) {
+  const M = G.M; if (M.dr || M.k[0] !== 'f') return; M.dr = 1; const busy = busyAt(G), W = M.w, S4 = DIRS.slice(0, 4), at = (x, y) => y * W + x, used = (x, y) => G.act.some((a) => a.hp > 0 && a.x === x && a.y === y) || !!thingAt(M, x, y); M.locks = M.locks || {};
+  for (const r of M.rooms) {
+    if (!(r.k in LOCKED)) continue; const ring = edgeOf(r), inside = (x, y) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h && calmTile(M, x, y), out = (x, y) => !inWall(r, x, y) && calmTile(M, x, y), through = ([x, y]) => S4.some(([a, b]) => inside(x + a, y + b)) && S4.some(([a, b]) => out(x + a, y + b)), mine = ring.filter(([x, y]) => M.t[at(x, y)] === DOOR || M.t[at(x, y)] === FLO), wall = (L) => { for (const [x, y] of L) if (M.t[at(x, y)] === LOCK) { M.t[at(x, y)] = WALL; delete M.locks[at(x, y)]; } };
+    if (mine.some(through)) { r.closed = 0; wall(ring); continue; }
+    /* unlocked at a corner, and behind it was a wall: that wall goes, and the door leads into the room */
+    let ok = 0; for (const [x, y] of mine) { for (const [a, b] of S4) { const u = x + a, v = y + b, [p, q] = [[b, a], [-b, -a]].find(([p, q]) => inside(u + p, v + q)) || []; if (p === undefined || !out(x - a, y - b) || M.t[at(u - p, v - q)] !== WALL) continue; const t = thingAt(M, u, v); if (t) dropThing(M, t); wall(ring); M.t[at(u, v)] = FLO; M.g[at(u, v)] = 0; M.rm[at(u, v)] = r.id + 1; ok = 1; break; } if (ok) break; } if (ok) { r.closed = 0; continue; }
+    const was = new Set(ring.filter(([x, y]) => M.t[at(x, y)] === LOCK).map(([x, y]) => at(x, y))), stand = mine.filter(([x, y]) => used(x, y)); if (mine.length) r.closed = 0; if (shut(M, r, keyless(M), (i) => was.has(i), mine.length ? DOOR : LOCK, 40)) { for (const [x, y] of stand) M.t[at(x, y)] = FLO; continue; } for (const i of was) M.t[i] = DOOR; r.closed = 0;
+  }
+  for (let i = 0; i < M.t.length; i++) { const k = M.t[i], x = i % W, y = (i / W) | 0; if (k === WALL || k === FLO || k === CRACK) continue; aroundDoor(M, x, y).forEach((s, j) => { if (s === -1) { const u = x + S4[j][0], v = y + S4[j][1]; clearWay(M, u, v, (a, b) => calmTile(M, a, b) && !(a === x && b === y), { not: i, busy }); } }); if (k === DOOR && !straight(aroundDoor(M, x, y))) M.t[i] = FLO; }
+  /* a hidden room nobody can get to does not count */
+  const all = flood(M, M.start[0], M.start[1], (x, y) => openTile(M, x, y)); for (let i = 0; i < M.t.length; i++) if (M.t[i] === SECRET && !S4.some(([a, b]) => all[i + b * W + a] >= 0)) { M.t[i] = WALL; M.secrets = max(0, (M.secrets || 0) - 1); if (M.secrets && M.nsec >= M.secrets) dareDone(G, 'secrets'); }
+  const land = keyless(M); for (const t of M.things.slice()) if (t.k === 'port') { const q = thingAt(M, t.x, t.y + 2); clearMat(G, t); if (q && SPARE.includes(q.k) && M.t[at(t.x, t.y + 1)] === FLO) dropThing(M, q); if (land[at(t.x, t.y + 1)] < 0) clearWay(M, t.x, t.y + 1, (a, b) => land[at(a, b)] >= 0, { busy }); }
+  openWays(M, busy); M.ver = (M.ver || 0) + 1;
 }
 /* what is asked for has to be there. all: one has just arrived or promised something, so there may be a few more at once.
    Whoever is wanted moves in, what is missing is put back, a boss without a boss gets one */
 function tend(G, all) {
   const M = G.M, fl = G.fl, D = G.dice; if (!M || M.k !== 'f' + fl) return; let F9 = null; const F = () => F9 || (F9 = floorOf(G, fl)), J = G.jobs.filter((j) => j.fl === fl), s = fl < 16 ? storyStep(G, fl) : null, alive = (f) => G.act.some((a) => a.side === 1 && a.hp > 0 && f(a));
-  for (const t of M.things.slice()) if (t.k === 'port') clearMat(G, t); if (G.arena && (G.arena.fl === undefined || G.arena.fl === fl) && !alive((a) => a.ar)) all ? callOff(G) : nextWave(G);
+  if (all) mendDoors(G); for (const t of M.things.slice()) if (t.k === 'port') clearMat(G, t); if (G.arena && (G.arena.fl === undefined || G.arena.fl === fl) && !alive((a) => a.ar)) all ? callOff(G) : nextWave(G);
   /* bosses the gate, a cell or a story waits for */
   for (const r of M.rooms) if (r.k === 'lair') { const H = M.hoods[r.hood] || {}; if (H.boss && !H.done && !alive((a) => a.boss === H.boss)) lairBoss(G, r); } if (!M.cleared && !alive((a) => a.rank > 2)) throneBoss(G);
   /* creatures */
