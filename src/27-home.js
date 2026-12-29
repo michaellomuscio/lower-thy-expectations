@@ -114,7 +114,7 @@ function homeMap(G) {
     if (r === 'gym') for (let y = 2; y < 4; y++) for (let x = 2; x < 6; x++) M.g[(ay + y) * M.w + x0 + x] = GID.mat; for (const [f, x, y, n] of FIXED[r]) { put('fix', x0 + x, ay + y, { f, l }); for (let i = 1; i < (n || 1); i++) put('part', x0 + x + i, ay + y, { f: 'fix', px: x0 + x, py: ay + y }); } for (const x of [1, R.w - 2]) put('torch', x0 + x, ay - 1);
   }
   if (roomLv(G, 'gym')) { put('prop', X - 1, 9, { p: 'candle' }); put('prop', X + 1, 9, { p: 'candle' }); } else { put('torch', X - 1, 8); put('torch', X + 1, 8); }
-  for (const f of H.furn) { const F = FURN[f.k], o = { f: f.k }; if (TABLE[f.k] && tabLv(G, f.k)) o.l = tabLv(G, f.k); put(F.flat ? 'flat' : 'furn', ox + f.x, oy + f.y, o); if (!F.flat) for (const [a, b] of furnTiles(f).slice(1)) put('part', ox + a, oy + b, { f: f.k, px: ox + f.x, py: oy + f.y }); }
+  for (const f of H.furn) { const F = FURN[f.k], o = { f: f.k }; if (f.r) o.r = f.r; if (TABLE[f.k] && tabLv(G, f.k)) o.l = tabLv(G, f.k); put(F.flat ? 'flat' : 'furn', ox + f.x, oy + f.y, o); if (!F.flat) for (const [a, b] of furnTiles(f).slice(1)) put('part', ox + a, oy + b, { f: f.k, px: ox + f.x, py: oy + f.y }); }
   for (const p of G.pets) if (p.u !== G.pet && p.u !== G.pet2) { const q = homeSpot(G, M, D); if (q) put('keeper', q[0], q[1], { role: 'pet', u: p.u }); } for (const k in G.pals) if (!G.party.includes(k)) { const q = homeSpot(G, M, D); if (q) put('keeper', q[0], q[1], { role: 'friend', pal: k }); } return M;
 }
 /* where somebody may stand about at home without being in the way */

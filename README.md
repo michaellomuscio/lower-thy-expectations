@@ -83,11 +83,15 @@ You make a hero, take the stairs, and find out how low things can go.
 
 ## How a turn works
 
+<img align="right" src="media/phone-slots.webp" width="24%" alt="Choosing what is on a slot: the six slots at the top, then the spell Meteor with its damage, mana, and reach in full, then a list of all abilities with one line about each, and a gold button that says Put it on button 3.">
+
 **Nothing happens while you think.** You act, then everybody else acts. Time runs in hundredths of a turn underneath, so a quick rogue really does get more done than a troll in heavy boots.
 
 **The big button does the sensible thing.** Depending on where you are, it says *Explore*, *Attack*, *Rest*, *Open*, *To the gate*, *Stairs*, or *Leave*. You can finish most of a floor with it, and you can ignore it completely: tap the floor to walk there, tap somebody to hit them.
 
 **Six slots hold what you use most:** abilities, spells, potions, bombs. Tap one, then tap where it should go: somebody, a spot, or yourself. Tap it twice and it picks a target. Whatever burns, freezes, or sticks to the ground shows you first where it will land, and your own fire and gas never hurt you or your friends.
+
+**Hold a slot to choose what is on it.** The list says what everything does. Tap one thing after the other and read; nothing changes until you press the gold button.
 
 **Red tiles are a promise.** Every big attack is announced a turn ahead. Step off and it hits the floor. She will mention it.
 
@@ -230,6 +234,8 @@ Some of what is on that wall:
 
 **Gear** goes into eleven places: one hand, the other hand, head, body, gloves, feet, back, neck, two rings, and a charm. Any piece can carry several of 75 kinds of magic, 193 pieces have a name and a history, and 12 sets are stronger when worn together. (One of the sets is pajamas.) The best things in the game are not found. They are made, late, at a celestial table, out of what kings leave behind.
 
+**One button puts on the best you have,** and green arrows show what that would be. Lock the pieces you are fond of: a locked piece stays on, whatever turns up, and a locked piece in the bag is never sold or taken apart.
+
 <p align="center">
   <img src="media/phone-card.webp" width="24%" alt="The card of a sword called The Last Word: celestial, one of a kind, its damage, six kinds of magic, and an ability of its own called Final Notice.">
   <img src="media/phone-things.webp" width="24%" alt="The bag of things, sorted into potions and scrolls, each with a number.">
@@ -278,15 +284,19 @@ Every inn has a door that leads home, and the door at home leads back to every i
 | **Sapper's Table** | 4,500 | Bombs. All of them |
 | **Engineer's Table** | 6,500 | Gadgets, and parts that are fitted into your outfit |
 
+<p align="center">
+  <img src="media/phone-tables.webp" width="24%" alt="The page for buying tables, from a workbench at level 4 of 5 to an engineer's table for 6,500 coins.">
+  <img src="media/phone-potion.webp" width="24%" alt="The potion table with four recipes, what each one needs, and buttons to brew one or ten.">
+</p>
+
 **Rooms.** The wall can come down in three directions. The **Bathroom** (12,000 coins) has a shower that leaves you squeaky clean, the **Kitchen** (20,000) has an icebox that fills up again, and the **Training Room** (35,000) has a heavy bag and a coach. Each has three levels, and each makes you stronger when you leave the house. They are expensive on purpose.
 
-**Furniture.** 44 pieces, among them a piano, a fish tank, a slightly used throne, a statue of you, and a potted plant that bites. Tap *Furnish*, tap the floor.
+**Furniture.** 44 pieces, among them a piano, a fish tank, a slightly used throne, a statue of you, and a potted plant that bites. Tap *Furnish* and choose one: it floats in the room and shows where it would stand. *Turn* gives it a quarter turn, as often as you like, and a tap on the floor puts it there. Whatever stands in the room already can be picked up again, moved, turned, or stored.
 
 <p align="center">
   <img src="media/phone-home.webp" width="24%" alt="The hero's room on a phone: crafting tables along the wall, a rug, a piano, shelves, and a pet beside the hero.">
+  <img src="media/phone-furnish.webp" width="24%" alt="Furnishing: a piano, turned to the left, floats above the place where it would stand. Below it are the other pieces, a button to turn it, and Put it here.">
   <img src="media/phone-kitchen.webp" width="24%" alt="The kitchen: a checkered floor, a long stove with pots, a set table, and a rack of ingredients.">
-  <img src="media/phone-tables.webp" width="24%" alt="The page for buying tables, from a workbench at level 4 of 5 to an engineer's table for 6,500 coins.">
-  <img src="media/phone-potion.webp" width="24%" alt="The potion table with four recipes, what each one needs, and buttons to brew one or ten.">
 </p>
 
 ## When you fall
@@ -310,8 +320,10 @@ Whatever you choose, no single blow takes more than half of your full health on 
 | Attack | Tap somebody | Click somebody |
 | Do the sensible thing | The big button | Space |
 | Abilities and potions | The six slots | 1 to 6 |
+| Change what is on a slot | Hold it | Hold the mouse button on it |
 | What is that? | Hold a finger on it | Hold the mouse button on it |
 | Look around | Drag with one finger, zoom with two | Drag, and scroll to zoom |
+| Turn furniture | The button *Turn* | R, or the right mouse button |
 | Rest, wait a turn | The button beside the big one | R, X |
 | Bag, hero, map | The buttons at the bottom | B, C, M |
 | What was I doing? | *To do*, next to the map | J |
@@ -387,7 +399,7 @@ node build.js
 Then open `docs/index.html` in a browser. There is no server to start. A good build ends with a line like this, and anything else means that the old page is still in place:
 
 ```
-dist/index.html 1678 KB, 74 files
+dist/index.html 1697 KB, 74 files
 ```
 
 The build writes three things: `docs/` (the page for the web), `dist/index.html` (the same game without the legal line and the preview card), and `dist/sim.cjs` (the rules alone, for Node).
@@ -412,6 +424,7 @@ node test/ways.cjs 60                  # is a boss ever the only way to anything
 node test/stuck.cjs                    # can anybody be locked in?
 node test/every.cjs goods              # uses every single thing once (also: spells, make)
 node test/home.cjs                     # prices, rooms, tables, and whether money can be made in a circle
+node test/lock.cjs                     # does a locked piece stay on, whatever lies in the bag?
 ```
 
 The page is tested in a hidden browser with real touches:
@@ -421,8 +434,11 @@ npm install
 npx playwright-core install chromium-headless-shell   # or CHROME=/path/to/chrome
 npm run test:page                      # the main page tests, two at a time
 node test/touch.mjs                    # taps, holds, drags, and pinches
+node test/pick.mjs                     # the six slots: read about everything, choose one thing
+node test/turn.mjs                     # furniture: turned, put down, moved, and turned again
 PART=tables node test/tables.mjs       # buys, upgrades, and uses every table (also: PART=rooms)
 node test/words.mjs                    # opens thousands of windows and looks for broken text
+node test/iphone.mjs                   # the same with the fingers of a simulated iPhone (a Mac with Xcode and XcodeGen)
 PAGE=docs/index.html node test/hand.mjs   # any page test on the web version
 ```
 
